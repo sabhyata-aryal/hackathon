@@ -1,0 +1,33 @@
+{% extends "reports/base.html" %}
+{% block title %}Pricing - MirrorDocs{% endblock %}
+{% block extra_css %}
+<style>
+.pricing-header{background:linear-gradient(135deg,#1a1a2e,#0f3460);padding:3rem 1.5rem;color:#fff;text-align:center}
+.pricing-header h1{font-size:2rem;font-weight:900}
+.pricing-header p{color:rgba(255,255,255,.7);margin-top:.5rem}
+.pricing-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.5rem;max-width:1100px;margin:-2rem auto 3rem;padding:0 1.5rem;position:relative;z-index:5}
+.price-card{background:#fff;border-radius:var(--radius);padding:2rem 1.5rem;box-shadow:var(--shadow-lg);border:1px solid var(--border);text-align:center;position:relative}
+.price-card.featured{border:2px solid var(--highlight);transform:scale(1.03)}
+.price-card.featured::before{content:'POPULAR';position:absolute;top:-12px;left:50%;transform:translateX(-50%);background:var(--highlight);color:#fff;padding:2px 16px;border-radius:12px;font-size:.75rem;font-weight:700}
+.price-card h3{font-size:1.3rem;font-weight:800;color:var(--primary);margin-bottom:.5rem}
+.price-amount{font-size:2.5rem;font-weight:900;color:var(--accent);margin-bottom:1rem}
+.price-amount span{font-size:.9rem;font-weight:500;color:var(--text-muted)}
+.price-features{list-style:none;margin:1.5rem 0;text-align:left;padding:0}
+.price-features li{padding:.5rem 0;font-size:.88rem;color:var(--text-muted);border-bottom:1px solid #f1f5f9}
+.price-features li::before{content:'✓ ';color:var(--success);font-weight:700}
+@media(max-width:768px){.pricing-grid{grid-template-columns:1fr}.price-card.featured{transform:none}}
+</style>
+{% endblock %}
+{% block content %}
+<div class="pricing-header"><h1>Simple, Transparent Pricing</h1><p>Choose the plan that fits your institution</p></div>
+<div class="pricing-grid">
+{% for pkg in packages %}
+<div class="price-card {% if pkg.slug == 'professional' %}featured{% endif %}">
+<h3>{{ pkg.name }}</h3>
+<div class="price-amount">${{ pkg.price_monthly }}<span>/month</span></div>
+<ul class="price-features">{% for f in pkg.features_list %}<li>{{ f }}</li>{% endfor %}</ul>
+<a href="{% url 'register' %}" class="btn {% if pkg.slug == 'professional' %}btn-danger{% else %}btn-primary{% endif %}" style="width:100%">Get Started</a>
+</div>
+{% endfor %}
+</div>
+{% endblock %}

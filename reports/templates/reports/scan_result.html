@@ -1,0 +1,126 @@
+{% extends "reports/base.html" %}
+{% block title %}Scan Result - {{ institution_name }}{% endblock %}
+{% block extra_css %}
+<style>
+.result-wrapper{max-width:850px;margin:0 auto;padding:2rem 1.5rem}
+.result-header{text-align:center;margin-bottom:2rem}
+.result-header h1{font-size:1.5rem;font-weight:800;color:var(--primary);margin-bottom:.5rem}
+.result-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-bottom:2rem}
+.summary-card{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:1.3rem;text-align:center}
+.summary-card .value{font-size:1.8rem;font-weight:900}
+.summary-card .label{font-size:.8rem;color:var(--text-muted);font-weight:600}
+.verdict{padding:1rem 1.5rem;border-radius:var(--radius);text-align:center;font-weight:700;font-size:1rem;margin-bottom:2rem}
+.verdict-safe{background:#ecfdf5;color:#065f46;border:2px solid #a7f3d0}
+.verdict-warning{background:#fffbeb;color:#92400e;border:2px solid #fde68a}
+.verdict-danger{background:#fef2f2;color:#991b1b;border:2px solid #fecaca}
+.sim-row{display:flex;align-items:center;padding:.75rem 1.3rem;border-bottom:1px solid #f1f5f9;gap:1rem}
+.sim-row:last-child{border-bottom:none}
+.sim-row .name{flex:1;font-weight:600;font-size:.9rem}
+.sim-row .inst-tag{font-size:.72rem;background:#eff6ff;color:#1e40af;padding:1px 8px;border-radius:10px;font-weight:600}
+.sim-row .inst-tag.cross{background:#fef3c7;color:#92400e}
+.sim-row .bar-wrap{width:160px;height:10px;background:#f1f5f9;border-radius:5px;overflow:hidden}
+.sim-row .bar-fill{height:100%;border-radius:5px;transition:width .5s}
+.sim-row .pct{min-width:55px;text-align:right;font-weight:800;font-size:.9rem}
+.color-safe{color:var(--success)}.color-warn{color:var(--warning)}.color-danger{color:var(--danger)}
+.fill-safe{background:var(--success)}.fill-warn{background:var(--warning)}.fill-danger{background:var(--danger)}
+.cross-section{margin-top:1.5rem}
+.cross-match{background:#fffbeb;border:1px solid #fde68a;border-radius:var(--radius);padding:1rem 1.3rem;margin-bottom:.8rem}
+.cross-match h4{font-size:.9rem;font-weight:700;color:#92400e;margin-bottom:.3rem}
+.cross-match .snippet{background:#fff;border:1px solid #fde68a;border-radius:6px;padding:.5rem .8rem;font-size:.82rem;color:#78350f;font-style:italic;margin-top:.5rem}
+.actions-row{display:flex;gap:.8rem;justify-content:center;flex-wrap:wrap;margin-top:1.5rem}
+@media(max-width:600px){.result-summary{grid-template-columns:1fr}.sim-row .bar-wrap{width:100px}}
+</style>
+{% endblock %}
+{% block content %}
+<div class="result-wrapper">
+<div class="result-header">
+<h1>Scan Result</h1>
+<p class="text-muted">Document: <strong>{{ result.scan_report.title }}</strong></p>
+</div>
+<div class="result-summary">
+<div class="summary-card" style="border-top:4px solid {% if result.highest_similarity < 20 %}var(--success){% elif result.highest_similarity < 50 %}var(--warning){% else %}var(--danger){% endif %}">
+<div class="value {% if result.highest_similarity < 20 %}color-safe{% elif result.highest_similarity < 50 %}color-warn{% else %}color-danger{% endif %}">{{ result.highest_similarity }}%</div>
+<div class="label">Highest Similarity</div>
+</div>
+<div class="summary-card" style="border-top:4px solid var(--accent)"><div class="value">{{ result.scan_report.word_count }}</div><div class="label">Words</div></div>
+<div class="summary-card" style="border-top:4px solid var(--accent)"><div class="value">{{ result.details|length }}</div><div class="label">Resources Compared</div></div>
+</div>
+
+{% if result.highest_similarity < threshold %}
+<div class="verdict verdict-safe">✓ Low similarity. Document appears original.</div>
+{% elif result.highest_similarity < 50 %}
+<div class="verdict verdict-warning">⚠ Moderate similarity detected. Review recommended.</div>
+{% else %}
+<div class="verdict verdict-danger">✗ High similarity detected. Possible plagiarism.</div>
+{% endif %}
+
+{% if ai_detection.available %}
+<div class="section-card" style="margin-bottom:1.5rem;border-top:4px solid #6366f1">
+<div class="section-card-header"><h2>AI Content Detection</h2></div>
+<div class="section-card-body" style="padding:1rem 1.3rem">
+<p style="margin:0 0 .35rem;font-size:.95rem"><strong>Perplexity score:</strong> {{ ai_detection.perplexity }}</p>
+{% if ai_detection.ai_probability is not None %}
+<p style="margin:0 0 .35rem;font-size:.9rem;color:var(--text-muted)">Heuristic AI-likeness: {{ ai_detection.ai_probability }}% (not forensic evidence)</p>
+{% endif %}
+<p style="margin:0;font-size:1rem;font-weight:700;color:var(--primary)">Result: {{ ai_detection.classification }}</p>
+<p style="margin:.6rem 0 0;font-size:.78rem;color:var(--text-muted)">Based on GPT-2 perplexity; short or noisy text may mislead. Tune thresholds via env <code>AI_DETECTION_PPL_AI_MAX</code> / <code>AI_DETECTION_PPL_HUMAN_MIN</code>.</p>
+</div>
+</div>
+{% elif ai_detection.error %}
+<div class="section-card" style="margin-bottom:1.5rem;border-top:4px solid #e2e8f0">
+<div class="section-card-header"><h2>AI Content Detection</h2></div>
+<div class="section-card-body" style="padding:1rem 1.3rem;font-size:.88rem;color:var(--text-muted)">{{ ai_detection.error }}</div>
+</div>
+{% endif %}
+
+<!-- Own Institution Matches -->
+{% if own_details %}
+<div class="section-card">
+<div class="section-card-header"><h2>Your Institution's Resources</h2></div>
+{% for item in own_details %}
+<div class="sim-row">
+<div class="name">{{ item.resource_name }} <span class="inst-tag">{{ item.institution_name }}</span></div>
+<div class="bar-wrap"><div class="bar-fill {% if item.similarity < 20 %}fill-safe{% elif item.similarity < 50 %}fill-warn{% else %}fill-danger{% endif %}" style="width:{{ item.similarity }}%"></div></div>
+<div class="pct {% if item.similarity < 20 %}color-safe{% elif item.similarity < 50 %}color-warn{% else %}color-danger{% endif %}">{{ item.similarity }}%</div>
+</div>
+{% endfor %}
+</div>
+{% endif %}
+
+<!-- Cross-Institution Matches -->
+{% if cross_details %}
+<div class="section-card cross-section">
+<div class="section-card-header"><h2>🌐 Cross-Institution Matches</h2></div>
+{% for item in cross_details %}
+<div class="sim-row">
+<div class="name">[Cross-institution resource] <span class="inst-tag cross">{{ item.institution_name }}</span></div>
+<div class="bar-wrap"><div class="bar-fill {% if item.similarity < 20 %}fill-safe{% elif item.similarity < 50 %}fill-warn{% else %}fill-danger{% endif %}" style="width:{{ item.similarity }}%"></div></div>
+<div class="pct {% if item.similarity < 20 %}color-safe{% elif item.similarity < 50 %}color-warn{% else %}color-danger{% endif %}">{{ item.similarity }}%</div>
+</div>
+{% endfor %}
+</div>
+{% endif %}
+
+{% if cross_matches %}
+<div class="section-card">
+<div class="section-card-header"><h2>Cross-Institution Match Details</h2></div>
+<div class="section-card-body">
+{% for match in cross_matches %}
+<div class="cross-match">
+<h4>{{ match.institution_name }} — {{ match.similarity }}% similarity</h4>
+{% for snippet in match.snippets %}
+<div class="snippet">"...{{ snippet }}..."</div>
+{% endfor %}
+</div>
+{% endfor %}
+</div>
+</div>
+{% endif %}
+
+<div class="actions-row">
+<a href="{% url 'scan_document' %}" class="btn btn-primary">Scan Another</a>
+<a href="{% url 'scan_history' %}" class="btn btn-outline">History</a>
+<a href="{% url 'dashboard' %}" class="btn btn-outline">Dashboard</a>
+</div>
+</div>
+{% endblock %}

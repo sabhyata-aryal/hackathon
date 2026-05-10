@@ -1,0 +1,31 @@
+{% extends "reports/base.html" %}
+{% block title %}Login - MirrorDocs{% endblock %}
+{% block extra_css %}
+<style>
+.auth-wrapper{min-height:calc(100vh - 130px);display:flex;align-items:center;justify-content:center;padding:2rem 1rem;background:linear-gradient(135deg,#f0f4ff 0%,#fdf2f8 100%)}
+.auth-card{width:min(440px,100%);background:#fff;border-radius:var(--radius);box-shadow:var(--shadow-lg);padding:2.5rem 2rem;border:1px solid var(--border)}
+.auth-card h1{font-size:1.6rem;font-weight:800;color:var(--primary);margin-bottom:.3rem}
+.auth-card .subtitle{color:var(--text-muted);font-size:.9rem;margin-bottom:1.5rem}
+.field-group{margin-bottom:1rem}
+.field-group label{display:block;font-weight:600;font-size:.85rem;margin-bottom:.25rem}
+.field-group input{width:100%;padding:.65rem .9rem;border:2px solid var(--border);border-radius:8px;font-size:.95rem;font-family:inherit;transition:border-color .2s}
+.field-group input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(15,52,96,.1)}
+.auth-footer{text-align:center;margin-top:1.2rem;font-size:.9rem;color:var(--text-muted)}
+.auth-footer a{color:var(--accent);text-decoration:none;font-weight:600}
+</style>
+{% endblock %}
+{% block content %}
+<div class="auth-wrapper">
+<div class="auth-card">
+<h1>Welcome Back</h1>
+<p class="subtitle">Login to MirrorDocs</p>
+<form method="post" novalidate>
+{% csrf_token %}
+<div class="field-group"><label for="id_username">Username</label><input type="text" name="username" id="id_username" placeholder="Your username" required autofocus></div>
+<div class="field-group"><label for="id_password">Password</label><input type="password" name="password" id="id_password" placeholder="Your password" required></div>
+<button type="submit" class="btn btn-primary" style="width:100%;padding:.75rem;font-size:1rem">Login</button>
+</form>
+<div class="auth-footer">Don't have an account? <a href="{% url 'register' %}">Register here</a></div>
+</div>
+</div>
+{% endblock %}

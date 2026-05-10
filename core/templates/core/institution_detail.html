@@ -1,0 +1,153 @@
+{% extends "reports/base.html" %}
+{% block title %}{{ inst.name }} - MirrorDocs{% endblock %}
+{% block extra_css %}
+<style>
+.inst-header{background:linear-gradient(135deg,#4c1d95,#7c3aed);padding:2rem 1.5rem;color:#fff}
+.inst-header-inner{max-width:1100px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem}
+.inst-header h1{font-size:1.5rem;font-weight:800}
+.inst-header .inst-meta{font-size:.85rem;color:rgba(255,255,255,.7)}
+.inst-header .actions{display:flex;gap:.5rem}
+.inst-grid{max-width:1100px;margin:-1rem auto 1.5rem;padding:0 1.5rem;display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;position:relative;z-index:2}
+.inst-stat{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:1rem;text-align:center;border-top:3px solid #8b5cf6}
+.inst-stat .num{font-size:1.4rem;font-weight:900;color:var(--primary)}
+.inst-stat .label{font-size:.75rem;color:var(--text-muted);font-weight:600}
+.inst-content{max-width:1100px;margin:0 auto 2rem;padding:0 1.5rem}
+.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem}
+.detail-item label{font-size:.78rem;color:var(--text-muted);font-weight:600;text-transform:uppercase}
+.detail-item p{font-size:.95rem;font-weight:600;color:var(--primary)}
+@media(max-width:768px){.inst-grid{grid-template-columns:repeat(2,1fr)}.detail-grid{grid-template-columns:1fr}}
+</style>
+{% endblock %}
+{% block content %}
+<div class="inst-header"><div class="inst-header-inner">
+<div>
+<h1>{{ inst.name }}</h1>
+<div class="inst-meta">Code: <strong>{{ inst.institution_code }}</strong> | Status: <span class="role-badge" style="background:{% if inst.status == 'active' %}var(--success){% elif inst.status == 'pending' %}var(--warning){% else %}var(--danger){% endif %}">{{ inst.status }}</span></div>
+</div>
+<div class="actions">
+<a href="{% url 'institution_edit' inst.id %}" class="btn btn-outline" style="border-color:rgba(255,255,255,.4);color:#fff">Edit</a>
+{% if inst.status != 'active' %}<a href="{% url 'institution_activate' inst.id %}" class="btn btn-success btn-sm">Activate</a>{% endif %}
+{% if inst.status == 'active' %}<a href="{% url 'institution_suspend' inst.id %}" class="btn btn-danger btn-sm">Suspend</a>{% endif %}
+</div>
+</div></div>
+
+<div class="inst-grid">
+<div class="inst-stat"><div class="num">{{ inst.teacher_count }}</div><div class="label">Teachers</div></div>
+<div class="inst-stat"><div class="num">{{ inst.student_count }}</div><div class="label">Students</div></div>
+<div class="inst-stat"><div class="num">{{ resources }}</div><div class="label">Resources</div></div>
+<div class="inst-stat"><div class="num">{{ scans }}</div><div class="label">Scans</div></div>
+</div>
+
+<div class="inst-content">
+<!-- Institution Details -->
+<div class="section-card">
+<div class="section-card-header"><h2>Institution Details</h2></div>
+<div class="section-card-body">
+<div class="detail-grid">
+<div class="detail-item"><label>Registration No</label><p>{{ inst.registration_no }}</p></div>
+<div class="detail-item"><label>PAN No</label><p>{{ inst.pan_no }}</p></div>
+<div class="detail-item"><label>Email</label><p>{{ inst.email }}</p></div>
+<div class="detail-item"><label>Phone</label><p>{{ inst.phone|default:"—" }}</p></div>
+<div class="detail-item"><label>Address</label><p>{{ inst.address|default:"—" }}</p></div>
+<div class="detail-item"><label>Website</label><p>{{ inst.website|default:"—" }}</p></div>
+</div>
+</div></div>
+
+<!-- Active License -->
+<div class="section-card">
+<div class="section-card-header"><h2>License Key</h2><a href="{% url 'regenerate_license' inst.id %}" class="btn btn-info btn-sm">Regenerate</a></div>
+<div class="section-card-body">
+{% if license %}
+<div class="license-box {% if not license.is_valid %}license-expired{% endif %}">
+<strong>Key:</strong> {{ license.key }}<br>
+<strong>Status:</strong> {% if license.is_valid %}✓ Active — {{ license.days_remaining }} days remaining{% else %}✗ EXPIRED{% endif %}<br>
+<strong>Issued:</strong> {{ license.issued_at|date:"M d, Y H:i" }} | <strong>Expires:</strong> {{ license.expires_at|date:"M d, Y H:i" }}
+</div>
+{% if license.is_valid %}
+<form method="post" action="{% url 'revoke_license' license.id %}" style="margin-top:.5rem" onsubmit="return confirm('Revoke this license?')">{% csrf_token %}<button type="submit" class="btn btn-danger btn-sm">Revoke License</button></form>
+{% endif %}
+{% else %}
+<div class="license-box license-expired">No active license. Create a subscription and activate it to generate a license key.</div>
+{% endif %}
+</div></div>
+
+<!-- Active Subscription -->
+<div class="section-card">
+<div class="section-card-header"><h2>Subscription</h2><a href="{% url 'create_subscription' inst.id %}" class="btn btn-primary btn-sm">+ New Subscription</a></div>
+<div class="section-card-body">
+{% if subscription %}
+<div style="background:#ecfdf5;border:1px solid #a7f3d0;border-radius:var(--radius);padding:1rem;margin-bottom:1rem">
+<strong>{{ subscription.package.name }}</strong> — ${{ subscription.package.price_monthly }}/mo<br>
+Expires: {{ subscription.expires_at|date:"M d, Y" }} ({{ subscription.days_remaining }} days)<br>
+Billing: {{ subscription.get_billing_cycle_display }}
+</div>
+{% else %}
+<p class="text-muted">No active subscription.</p>
+{% endif %}
+
+{% if subscriptions_history %}
+<h4 style="margin:1rem 0 .5rem;font-size:.9rem;color:var(--primary)">Subscription History</h4>
+<div class="table-wrap"><table><thead><tr><th>Package</th><th>Billing</th><th>Started</th><th>Expires</th><th>Status</th><th>Action</th></tr></thead><tbody>
+{% for sub in subscriptions_history %}
+<tr><td>{{ sub.package.name }}</td><td>{{ sub.get_billing_cycle_display }}</td><td>{{ sub.subscribed_at|date:"M d, Y" }}</td><td>{{ sub.expires_at|date:"M d, Y" }}</td>
+<td>{% if sub.is_active %}<span style="color:var(--success);font-weight:700">Active</span>{% elif sub.is_expired %}<span style="color:var(--text-muted)">Expired</span>{% else %}<span style="color:var(--warning)">Inactive</span>{% endif %}</td>
+<td>{% if not sub.is_active and not sub.is_expired %}<a href="{% url 'activate_subscription' sub.id %}" class="btn btn-success btn-sm">Activate</a>{% elif sub.is_active %}<a href="{% url 'deactivate_subscription' sub.id %}" class="btn btn-warning btn-sm">Deactivate</a>{% endif %}</td></tr>
+{% endfor %}</tbody></table></div>
+{% endif %}
+</div></div>
+
+<!-- Users -->
+<div class="section-card">
+<div class="section-card-header"><h2>Users ({{ users|length }})</h2><a href="{% url 'create_institution_admin' inst.id %}" class="btn btn-primary btn-sm">+ Create Admin User</a></div>
+<div class="section-card-body">
+{% if users %}
+<div class="table-wrap"><table><thead><tr><th>Username</th><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>User ID</th><th>Scans</th><th>Actions</th></tr></thead><tbody>
+{% for p in users %}
+<tr>
+<td><strong>{{ p.user.username }}</strong></td>
+<td>{{ p.user.first_name }} {{ p.user.last_name }}</td>
+<td style="font-size:.82rem">{{ p.user.email }}</td>
+<td>
+<form method="post" action="{% url 'superadmin_update_user_role' p.id %}" id="role-{{ p.id }}" style="display:inline">
+{% csrf_token %}
+<select name="role" style="padding:3px 6px;border:2px solid var(--border);border-radius:6px;font-size:.8rem;font-family:inherit" onchange="document.getElementById('role-{{ p.id }}').submit()">
+<option value="student" {% if p.role == 'student' %}selected{% endif %}>Student</option>
+<option value="teacher" {% if p.role == 'teacher' %}selected{% endif %}>Teacher</option>
+<option value="admin" {% if p.role == 'admin' %}selected{% endif %}>Admin</option>
+</select>
+<input type="hidden" name="status" value="{{ p.status }}">
+</form>
+</td>
+<td>
+<form method="post" action="{% url 'superadmin_update_user_role' p.id %}" id="st-{{ p.id }}" style="display:inline">
+{% csrf_token %}
+<input type="hidden" name="role" value="{{ p.role }}">
+<select name="status" style="padding:3px 6px;border:2px solid var(--border);border-radius:6px;font-size:.8rem;font-family:inherit" onchange="document.getElementById('st-{{ p.id }}').submit()">
+<option value="pending" {% if p.status == 'pending' %}selected{% endif %}>Pending</option>
+<option value="approved" {% if p.status == 'approved' %}selected{% endif %}>Approved</option>
+</select>
+</form>
+</td>
+<td style="font-size:.72rem;color:var(--text-muted)">{{ p.unique_user_id }}</td>
+<td>{{ p.scans_used }}</td>
+<td>
+<form method="post" action="{% url 'superadmin_delete_user' p.id %}" onsubmit="return confirm('Delete {{ p.user.username }}?')" style="display:inline">
+{% csrf_token %}
+<button type="submit" class="btn btn-danger btn-sm">Delete</button>
+</form>
+</td>
+</tr>
+{% endfor %}</tbody></table></div>
+{% else %}<div class="empty-state" style="padding:2rem">
+<p style="margin-bottom:1rem">No users registered yet.</p>
+<p style="font-size:.88rem;color:var(--text-muted);margin-bottom:1rem">To get started, create an admin user who will manage this institution's teachers and students.</p>
+<a href="{% url 'create_institution_admin' inst.id %}" class="btn btn-primary">Create First Admin User</a>
+<div style="margin-top:1rem;font-size:.82rem;color:var(--text-muted)">
+Or share institution code <strong>{{ inst.institution_code }}</strong> with users — they can self-register at <strong>/register/</strong>
+</div>
+</div>{% endif %}
+</div></div>
+
+<div class="text-center"><a href="{% url 'institution_list' %}" class="btn btn-outline">Back to Institutions</a></div>
+</div>
+{% endblock %}

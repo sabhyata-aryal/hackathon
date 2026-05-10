@@ -1,0 +1,21 @@
+{% extends "reports/base.html" %}
+{% block title %}Institutions - MirrorDocs{% endblock %}
+{% block content %}
+<div class="container">
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.5rem">
+<h1 class="page-title">All Institutions</h1>
+<a href="{% url 'institution_register' %}" class="btn btn-primary">+ Register Institution</a>
+</div>
+<div class="section-card"><div class="table-wrap"><table>
+<thead><tr><th>Name</th><th>Code</th><th>Reg No</th><th>Email</th><th>Status</th><th>Users</th><th>Resources</th><th>Scans</th><th>License</th><th>Action</th></tr></thead>
+<tbody>{% for inst in institutions %}
+<tr>
+<td><strong>{{ inst.name }}</strong></td><td>{{ inst.institution_code }}</td><td>{{ inst.registration_no }}</td><td>{{ inst.email }}</td>
+<td><span class="role-badge" style="background:{% if inst.status == 'active' %}var(--success){% elif inst.status == 'pending' %}var(--warning){% elif inst.status == 'suspended' %}var(--danger){% else %}var(--text-muted){% endif %}">{{ inst.status }}</span></td>
+<td>{{ inst.user_count }}</td><td>{{ inst.resource_count }}</td><td>{{ inst.scan_count }}</td>
+<td>{% if inst.has_valid_license %}<span style="color:var(--success);font-weight:700">Valid</span>{% else %}<span style="color:var(--danger);font-weight:700">None</span>{% endif %}</td>
+<td><a href="{% url 'institution_detail' inst.id %}" class="btn btn-outline btn-sm">Details</a></td>
+</tr>{% endfor %}</tbody></table></div></div>
+<div class="text-center mt-2"><a href="{% url 'superadmin_dashboard' %}" class="btn btn-outline">Back to Dashboard</a></div>
+</div>
+{% endblock %}

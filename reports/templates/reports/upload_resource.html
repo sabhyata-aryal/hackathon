@@ -1,0 +1,53 @@
+{% extends "reports/base.html" %}
+{% block title %}Upload Resource - {{ institution_name }}{% endblock %}
+{% block extra_css %}
+<style>
+.up-wrap{max-width:640px;margin:0 auto;padding:2rem 1.5rem}
+.up-card{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow-lg);border:1px solid var(--border);padding:2rem}
+.up-card h1{font-size:1.5rem;font-weight:800;color:var(--primary);margin-bottom:.3rem}
+.up-card .sub{color:var(--text-muted);font-size:.9rem;margin-bottom:1rem}
+.up-meta{font-size:.82rem;color:var(--text-muted);margin-bottom:1rem;padding:.5rem .75rem;background:#f8fafc;border-radius:8px}
+.drop-zone{border:2px dashed var(--border);border-radius:var(--radius);padding:2rem 1.5rem;text-align:center;cursor:pointer;transition:all .2s;background:#fafcff;margin-bottom:1rem}
+.drop-zone:hover,.drop-zone.hover{border-color:var(--accent);background:#eff5ff}
+.drop-zone .icon{font-size:2.5rem;margin-bottom:.5rem}
+.drop-zone p{color:var(--text-muted);font-size:.9rem}
+.file-list{list-style:none;margin:0 0 1rem;padding:0;max-height:200px;overflow-y:auto}
+.file-list li{display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding:.5rem .75rem;border:1px solid var(--border);border-radius:8px;margin-bottom:.4rem;font-size:.85rem;background:#f8fafc}
+.file-list li .sz{color:var(--text-muted);font-size:.78rem}
+.err{color:var(--danger);font-size:.82rem;margin-bottom:.5rem}
+.ti{width:100%;padding:.65rem .9rem;border:2px solid var(--border);border-radius:8px;font-size:.95rem;font-family:inherit;margin-bottom:1rem}
+.ti:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(15,52,96,.1)}
+</style>
+{% endblock %}
+{% block content %}
+<div class="up-wrap"><div class="up-card">
+<h1>📤 Upload Resource</h1>
+<p class="sub">Add textbooks, study materials, or reference documents to your institution's repository.</p>
+<p class="up-meta">Up to <strong>{{ resource_max_files }}</strong> files per upload · PDF, DOCX, or TXT · max <strong>{{ resource_max_mb }} MB</strong> per file</p>
+<form method="post" enctype="multipart/form-data" id="uf">{% csrf_token %}
+<label style="font-weight:600;font-size:.85rem;display:block;margin-bottom:.25rem">Resource title</label>
+{% if form.title.errors %}<div class="err">{{ form.title.errors.0 }}</div>{% endif %}
+{{ form.title }}
+<div class="drop-zone" id="dz"><div class="icon">📚</div><p>Drag & drop files, or <strong>click to browse</strong></p><p style="font-size:.78rem;color:#9ca3af;margin-top:.3rem">Select up to {{ resource_max_files }} files</p></div>
+<input type="file" name="files" id="fi" accept=".pdf,.docx,.txt" multiple style="display:none">
+<ul class="file-list" id="fl"></ul>
+<button type="submit" class="btn btn-primary" id="ub" style="width:100%;padding:.8rem;font-size:1rem" disabled>Upload resources</button>
+</form>
+<div style="text-align:center;margin-top:1rem"><a href="{% url 'repository' %}" style="color:var(--accent);font-size:.9rem">View Repository →</a></div>
+</div></div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const MAX={{ resource_max_files }},MAXB={{ resource_max_mb }}*1024*1024;
+const dz=document.getElementById('dz'),fi=document.getElementById('fi'),fl=document.getElementById('fl'),ub=document.getElementById('ub'),titleEl=document.querySelector('input[name="title"]');
+let dt=new DataTransfer();
+function syncList(){fl.innerHTML='';for(let i=0;i<dt.files.length;i++){const f=dt.files[i];const li=document.createElement('li');li.innerHTML='<span>'+f.name+'</span><span class="sz">'+(f.size/1024).toFixed(1)+' KB</span>';fl.appendChild(li)}ub.disabled=!(dt.files.length&&titleEl.value.trim());}
+titleEl.addEventListener('input',syncList);
+dz.addEventListener('click',()=>fi.click());
+fi.addEventListener('change',e=>{const incoming=Array.from(e.target.files);dt=new DataTransfer();let n=0;for(const f of incoming){if(n>=MAX)break;if(f.size<=MAXB){dt.items.add(f);n++}}fi.files=dt.files;syncList();});
+['dragenter','dragover'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.add('hover')}));
+['dragleave','drop'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.remove('hover')}));
+dz.addEventListener('drop',e=>{const arr=Array.from(e.dataTransfer.files||[]);dt=new DataTransfer();let n=0;for(const f of arr){if(n>=MAX)break;if(f.size<=MAXB){dt.items.add(f);n++}}fi.files=dt.files;syncList();});
+document.getElementById('uf').addEventListener('submit',()=>{ub.textContent='Uploading...';ub.disabled=true});
+</script>
+{% endblock %}

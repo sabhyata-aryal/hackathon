@@ -1,0 +1,109 @@
+{% extends "reports/base.html" %}
+{% block title %}Scan Document - {{ institution_name }}{% endblock %}
+{% block extra_css %}
+<style>
+.scan-wrapper{max-width:720px;margin:0 auto;padding:2rem 1.5rem}
+.scan-card{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow-lg);border:1px solid var(--border);padding:2rem}
+.scan-card h1{font-size:1.5rem;font-weight:800;color:var(--primary);margin-bottom:.3rem}
+.scan-card .subtitle{color:var(--text-muted);font-size:.9rem;margin-bottom:1.5rem}
+.info-bar{display:flex;gap:1rem;margin-bottom:1rem;flex-wrap:wrap}
+.info-chip{background:#f1f5f9;border-radius:20px;padding:.4rem 1rem;font-size:.82rem;font-weight:600;color:var(--accent)}
+.cross-info{background:#f0f9ff;border:1px solid #bae6fd;border-radius:8px;padding:.6rem 1rem;font-size:.82rem;color:#0369a1;margin-bottom:1rem}
+.mode-tabs{display:flex;gap:.5rem;margin-bottom:1rem}
+.mode-tabs button{flex:1;padding:.55rem 1rem;border:2px solid var(--border);background:#fff;border-radius:8px;font-weight:600;cursor:pointer;font-size:.88rem;font-family:inherit;color:var(--text-muted)}
+.mode-tabs button.active{border-color:var(--accent);background:#eff5ff;color:var(--primary)}
+.panel{display:none}
+.panel.active{display:block}
+.drop-zone{border:2px dashed var(--border);border-radius:var(--radius);padding:2.5rem 1.5rem;text-align:center;cursor:pointer;transition:all .2s;background:#fafcff;margin-bottom:1rem}
+.drop-zone:hover,.drop-zone.hover{border-color:var(--accent);background:#eff5ff}
+.drop-zone .icon{font-size:2.5rem;margin-bottom:.5rem}
+.drop-zone p{color:var(--text-muted);font-size:.9rem}
+.file-preview{background:#f8fafc;border:1px solid var(--border);border-radius:8px;padding:.8rem 1rem;margin-bottom:1rem;display:none;align-items:center;gap:.8rem}
+.file-preview.show{display:flex}
+.file-preview .file-info{flex:1}
+.file-preview .file-name{font-weight:600;font-size:.9rem}
+.file-preview .file-size{font-size:.78rem;color:var(--text-muted)}
+.file-preview .remove-btn{background:none;border:none;color:var(--danger);cursor:pointer;font-size:1.2rem}
+.title-input{width:100%;padding:.65rem .9rem;border:2px solid var(--border);border-radius:8px;font-size:.95rem;font-family:inherit;margin-bottom:1rem}
+.title-input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(15,52,96,.1)}
+.paste-textarea{width:100%;padding:.65rem .9rem;border:2px solid var(--border);border-radius:8px;font-size:.95rem;font-family:inherit;resize:vertical;min-height:200px;margin-bottom:1rem;box-sizing:border-box}
+.paste-textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(15,52,96,.1)}
+.form-errors{color:var(--danger);font-size:.88rem;margin-bottom:.75rem;padding:.5rem .75rem;background:#fef2f2;border-radius:8px}
+</style>
+{% endblock %}
+{% block content %}
+<div class="scan-wrapper"><div class="scan-card">
+<h1>🔍 Scan Document</h1>
+<p class="subtitle">Check similarity against all institution repositories — upload a file or paste text.</p>
+<div class="cross-info">Documents are compared against resources from <strong>all institutions</strong> on MirrorDocs for cross-institution plagiarism detection.</div>
+<div class="info-bar">
+<span class="info-chip">Scans: {% if scans_remaining == -1 %}Unlimited{% else %}{{ scans_remaining }} left{% endif %}</span>
+{% if max_words > 0 %}<span class="info-chip">Max {{ max_words }} words</span>{% endif %}
+<span class="info-chip">File: PDF, DOCX, TXT · max {{ resource_max_mb }} MB</span>
+</div>
+<form method="post" enctype="multipart/form-data" id="scanForm">{% csrf_token %}
+{% if form.non_field_errors %}<div class="form-errors">{{ form.non_field_errors.0 }}</div>{% endif %}
+<label style="font-weight:600;font-size:.85rem;display:block;margin-bottom:.25rem">Document title</label>
+{% if form.title.errors %}<div class="form-errors">{{ form.title.errors.0 }}</div>{% endif %}
+{{ form.title }}
+<div class="mode-tabs" role="tablist">
+<button type="button" class="active" id="tabFile" data-panel="panelFile">Upload file</button>
+<button type="button" id="tabPaste" data-panel="panelPaste">Paste text</button>
+</div>
+<div class="panel active" id="panelFile">
+<div class="drop-zone" id="dropZone"><div class="icon">📄</div><p>Drag & drop your file here, or <strong>click to browse</strong></p><p style="font-size:.78rem;color:#9ca3af;margin-top:.3rem">PDF, DOCX, TXT</p></div>
+{{ form.file }}
+<div class="file-preview" id="filePreview"><div style="font-size:1.5rem">📄</div><div class="file-info"><div class="file-name" id="fileName"></div><div class="file-size" id="fileSize"></div></div><button type="button" class="remove-btn" id="removeFile">&times;</button></div>
+{% if form.file.errors %}<div class="form-errors">{{ form.file.errors.0 }}</div>{% endif %}
+</div>
+<div class="panel" id="panelPaste">
+<label style="font-weight:600;font-size:.85rem;display:block;margin-bottom:.25rem">Text to scan</label>
+{{ form.paste_text }}
+{% if form.paste_text.errors %}<div class="form-errors">{{ form.paste_text.errors.0 }}</div>{% endif %}
+</div>
+<button type="submit" class="btn btn-primary" id="scanBtn" style="width:100%;padding:.8rem;font-size:1rem" disabled>🔍 Run scan</button>
+</form>
+</div></div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const dropZone=document.getElementById('dropZone'),fileInput=document.getElementById('fileInput'),filePreview=document.getElementById('filePreview'),fileName=document.getElementById('fileName'),fileSize=document.getElementById('fileSize'),scanBtn=document.getElementById('scanBtn'),pasteText=document.getElementById('pasteText'),scanTitle=document.getElementById('scanTitle'),tabFile=document.getElementById('tabFile'),tabPaste=document.getElementById('tabPaste'),panelFile=document.getElementById('panelFile'),panelPaste=document.getElementById('panelPaste');
+const MAXB={{ resource_max_mb }}*1024*1024;
+let mode='file';
+function setMode(m){
+  mode=m;
+  tabFile.classList.toggle('active',m==='file');
+  tabPaste.classList.toggle('active',m==='paste');
+  panelFile.classList.toggle('active',m==='file');
+  panelPaste.classList.toggle('active',m==='paste');
+  if(m==='file'){pasteText.value='';}
+  else{fileInput.value='';filePreview.classList.remove('show');dropZone.style.display='';}
+  syncBtn();
+}
+tabFile.addEventListener('click',()=>setMode('file'));
+tabPaste.addEventListener('click',()=>setMode('paste'));
+function showF(f){
+  if(!f)return;
+  if(f.size>MAXB){alert('File exceeds {{ resource_max_mb }} MB limit.');return;}
+  fileName.textContent=f.name;fileSize.textContent=(f.size/1024).toFixed(1)+' KB';filePreview.classList.add('show');dropZone.style.display='none';setMode('file');syncBtn();
+}
+function clearF(){fileInput.value='';filePreview.classList.remove('show');dropZone.style.display='';syncBtn();}
+function syncBtn(){
+  const t=(scanTitle&&scanTitle.value||'').trim();
+  let ok=false;
+  if(mode==='file'){ok=t&&fileInput.files&&fileInput.files.length;}
+  else{ok=t&&(pasteText.value||'').trim().length>0;}
+  scanBtn.disabled=!ok;
+}
+dropZone.addEventListener('click',()=>fileInput.click());
+fileInput.addEventListener('change',e=>{if(e.target.files[0])showF(e.target.files[0]);});
+document.getElementById('removeFile').addEventListener('click',clearF);
+['dragenter','dragover'].forEach(e=>dropZone.addEventListener(e,ev=>{ev.preventDefault();dropZone.classList.add('hover')}));
+['dragleave','drop'].forEach(e=>dropZone.addEventListener(e,ev=>{ev.preventDefault();dropZone.classList.remove('hover')}));
+dropZone.addEventListener('drop',e=>{const f=e.dataTransfer.files;if(f.length){fileInput.files=f;if(f[0])showF(f[0]);}});
+scanTitle.addEventListener('input',syncBtn);
+pasteText.addEventListener('input',()=>{if((pasteText.value||'').trim())setMode('paste');syncBtn();});
+document.getElementById('scanForm').addEventListener('submit',()=>{scanBtn.textContent='Scanning...';scanBtn.disabled=true;});
+syncBtn();
+</script>
+{% endblock %}

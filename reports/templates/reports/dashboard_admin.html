@@ -1,0 +1,102 @@
+{% extends "reports/base.html" %}
+{% block title %}Admin Dashboard - {{ institution_name }}{% endblock %}
+{% block extra_css %}
+<style>
+.dash-header{background:linear-gradient(135deg,#1a1a2e,#0f3460);padding:2rem 1.5rem;color:#fff}
+.dash-header-inner{max-width:1100px;margin:0 auto}
+.dash-header h1{font-size:1.6rem;font-weight:800;margin-bottom:.3rem}
+.dash-header p{color:rgba(255,255,255,.7);font-size:.9rem}
+.dash-grid{max-width:1100px;margin:-1.5rem auto 1.5rem;padding:0 1.5rem;display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;position:relative;z-index:2}
+.dash-stat{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:1.2rem;text-align:center;border-top:4px solid var(--highlight)}
+.dash-stat .num{font-size:1.6rem;font-weight:900;color:var(--primary)}
+.dash-stat .label{font-size:.78rem;color:var(--text-muted);font-weight:600}
+.dash-content{max-width:1100px;margin:0 auto 2rem;padding:0 1.5rem}
+.role-select,.status-select{padding:.3rem .5rem;border:2px solid var(--border);border-radius:6px;font-size:.82rem;font-family:inherit;background:#fff}
+.action-group{display:flex;gap:.4rem}
+.pending-highlight{background:#fffbeb}
+.quick-actions{display:flex;gap:.8rem;flex-wrap:wrap;margin-top:1rem}
+@media(max-width:768px){.dash-grid{grid-template-columns:repeat(2,1fr)}}
+</style>
+{% endblock %}
+{% block content %}
+<div class="dash-header"><div class="dash-header-inner">
+<h1>{{ institution.name }} — Admin Panel</h1>
+<p>Institution Code: <strong>{{ institution.institution_code }}</strong></p>
+</div></div>
+
+<div class="dash-grid">
+<div class="dash-stat"><div class="num">{{ teacher_count }}</div><div class="label">Teachers</div></div>
+<div class="dash-stat"><div class="num">{{ student_count }}</div><div class="label">Students</div></div>
+<div class="dash-stat"><div class="num">{{ total_resources }}</div><div class="label">Resources</div></div>
+<div class="dash-stat"><div class="num">{{ total_scans }}</div><div class="label">Scans</div></div>
+</div>
+
+<div class="dash-content">
+<!-- License & Subscription Status -->
+<div class="section-card">
+<div class="section-card-header"><h2>License & Subscription</h2></div>
+<div class="section-card-body">
+{% if license %}
+<div class="license-box {% if not license.is_valid %}license-expired{% endif %}" style="margin-bottom:1rem">
+<strong>License Key:</strong> {{ license.key }}<br>
+<strong>Status:</strong> {% if license.is_valid %}Active ({{ license.days_remaining }} days remaining){% else %}EXPIRED{% endif %}<br>
+{% if subscription %}<strong>Plan:</strong> {{ subscription.package.name }} | <strong>Expires:</strong> {{ subscription.expires_at|date:"M d, Y" }}{% endif %}
+</div>
+{% else %}
+<div class="license-box license-expired">No active license. Contact MirrorDocs support to activate your subscription.</div>
+{% endif %}
+</div>
+</div>
+
+<!-- Quick Actions -->
+<div class="section-card">
+<div class="section-card-header"><h2>Quick Actions</h2></div>
+<div class="section-card-body"><div class="quick-actions">
+<a href="{% url 'scan_document' %}" class="btn btn-primary">Scan Document</a>
+<a href="{% url 'upload_resource' %}" class="btn btn-outline">Upload Resource</a>
+<a href="{% url 'repository' %}" class="btn btn-outline">Repository</a>
+<a href="{% url 'scan_history' %}" class="btn btn-outline">Scan History</a>
+</div></div>
+</div>
+
+<!-- Pending Approvals -->
+{% if pending_users %}
+<div class="section-card">
+<div class="section-card-header"><h2>Pending Approvals ({{ pending_users|length }})</h2></div>
+<div class="section-card-body"><div class="table-wrap"><table>
+<thead><tr><th>Username</th><th>Name</th><th>Email</th><th>Registered</th><th>Actions</th></tr></thead>
+<tbody>
+{% for p in pending_users %}
+<tr class="pending-highlight">
+<td><strong>{{ p.user.username }}</strong></td>
+<td>{{ p.user.first_name }} {{ p.user.last_name }}</td>
+<td>{{ p.user.email }}</td>
+<td>{{ p.created_at|date:"M d, Y" }}</td>
+<td><form method="post" action="{% url 'admin_update_role' p.id %}">{% csrf_token %}<input type="hidden" name="role" value="{{ p.role }}"><input type="hidden" name="status" value="approved"><button type="submit" class="btn btn-success btn-sm">Approve</button></form></td>
+</tr>
+{% endfor %}
+</tbody></table></div></div>
+</div>
+{% endif %}
+
+<!-- All Users -->
+<div class="section-card">
+<div class="section-card-header"><h2>User Management</h2></div>
+<div class="section-card-body"><div class="table-wrap"><table>
+<thead><tr><th>Username</th><th>Name</th><th>Role</th><th>Status</th><th>Scans</th><th>User ID</th><th>Actions</th></tr></thead>
+<tbody>
+{% for p in all_users %}
+<tr>
+<td><strong>{{ p.user.username }}</strong></td>
+<td>{{ p.user.first_name }} {{ p.user.last_name }}</td>
+<td><form method="post" action="{% url 'admin_update_role' p.id %}" id="role-{{ p.id }}" style="display:inline">{% csrf_token %}<select name="role" class="role-select" onchange="document.getElementById('role-{{ p.id }}').submit()"><option value="student" {% if p.role == 'student' %}selected{% endif %}>Student</option><option value="teacher" {% if p.role == 'teacher' %}selected{% endif %}>Teacher</option><option value="admin" {% if p.role == 'admin' %}selected{% endif %}>Admin</option></select><input type="hidden" name="status" value="{{ p.status }}"></form></td>
+<td><form method="post" action="{% url 'admin_update_role' p.id %}" id="st-{{ p.id }}" style="display:inline">{% csrf_token %}<input type="hidden" name="role" value="{{ p.role }}"><select name="status" class="status-select" onchange="document.getElementById('st-{{ p.id }}').submit()"><option value="pending" {% if p.status == 'pending' %}selected{% endif %}>Pending</option><option value="approved" {% if p.status == 'approved' %}selected{% endif %}>Approved</option></select></form></td>
+<td>{{ p.scans_used }}</td>
+<td style="font-size:.75rem;color:var(--text-muted)">{{ p.unique_user_id }}</td>
+<td>{% if p.user != request.user %}<form method="post" action="{% url 'admin_delete_user' p.id %}" onsubmit="return confirm('Delete {{ p.user.username }}?')">{% csrf_token %}<button type="submit" class="btn btn-danger btn-sm">Delete</button></form>{% else %}<span class="text-muted" style="font-size:.8rem">You</span>{% endif %}</td>
+</tr>
+{% endfor %}
+</tbody></table></div></div>
+</div>
+</div>
+{% endblock %}

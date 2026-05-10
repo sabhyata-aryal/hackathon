@@ -1,0 +1,22 @@
+{% extends "reports/base.html" %}
+{% block title %}Subscription Packages - MirrorDocs{% endblock %}
+{% block content %}
+<div class="container">
+<h1 class="page-title">Subscription Packages</h1>
+<p class="page-subtitle">Manage available subscription plans (edit via Django Admin)</p>
+<div class="section-card"><div class="table-wrap"><table>
+<thead><tr><th>Package</th><th>Price/mo</th><th>Teachers</th><th>Students</th><th>Scans/Student</th><th>Resources</th><th>Storage</th><th>Cross-Inst</th><th>API</th><th>Active</th></tr></thead>
+<tbody>{% for pkg in packages %}
+<tr><td><strong>{{ pkg.name }}</strong></td><td>${{ pkg.price_monthly }}</td>
+<td>{% if pkg.max_teachers == 0 %}∞{% else %}{{ pkg.max_teachers }}{% endif %}</td>
+<td>{% if pkg.max_students == 0 %}∞{% else %}{{ pkg.max_students }}{% endif %}</td>
+<td>{% if pkg.max_scans_per_student == 0 %}∞{% else %}{{ pkg.max_scans_per_student }}{% endif %}</td>
+<td>{% if pkg.max_resources == 0 %}∞{% else %}{{ pkg.max_resources }}{% endif %}</td>
+<td>{% if pkg.storage_limit_mb == 0 %}∞{% else %}{{ pkg.storage_limit_mb }}MB{% endif %}</td>
+<td>{% if pkg.cross_institution_scan %}✓{% else %}—{% endif %}</td>
+<td>{% if pkg.api_integration %}✓{% else %}—{% endif %}</td>
+<td>{% if pkg.is_active %}<span style="color:var(--success)">Yes</span>{% else %}<span style="color:var(--danger)">No</span>{% endif %}</td>
+</tr>{% endfor %}</tbody></table></div></div>
+<div style="display:flex;gap:.8rem;margin-top:1rem"><a href="/admin/core/subscriptionpackage/" class="btn btn-primary">Edit in Admin</a><a href="{% url 'superadmin_dashboard' %}" class="btn btn-outline">Back</a></div>
+</div>
+{% endblock %}

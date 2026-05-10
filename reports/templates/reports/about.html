@@ -1,0 +1,15 @@
+{% extends "reports/base.html" %}
+{% block title %}About - MirrorDocs{% endblock %}
+{% block content %}
+<div class="container" style="max-width:800px">
+<h1 class="page-title text-center">About MirrorDocs</h1>
+<p class="page-subtitle text-center">SaaS plagiarism detection for educational institutions</p>
+<div class="card" style="margin-bottom:1.5rem"><h3 style="margin-bottom:.5rem;color:var(--primary)">Our Platform</h3><p style="color:var(--text-muted)">MirrorDocs is a multi-tenant SaaS platform that enables educational institutions to detect plagiarism by comparing student submissions against uploaded reference materials. Each institution gets their own workspace with role-based access control.</p></div>
+<div class="card" style="margin-bottom:1.5rem"><h3 style="margin-bottom:.5rem;color:var(--primary)">Cross-Institution Detection</h3><p style="color:var(--text-muted)">Unlike traditional plagiarism checkers, MirrorDocs compares documents across ALL institutions on the platform. If a student copies from a resource uploaded by another institution, the system will detect it — while keeping source documents private.</p></div>
+<div class="card" style="margin-bottom:1.5rem"><h3 style="margin-bottom:.5rem;color:var(--primary)">Architecture</h3>
+<p style="color:var(--text-muted);margin-bottom:.8rem"><strong>MirrorDocs Core (Company)</strong> — Manages institution registration, subscription packages, license key generation, payment confirmation, and platform analytics.</p>
+<p style="color:var(--text-muted);margin-bottom:.8rem"><strong>Institution System</strong> — Each institution's admin manages teachers and students. Teachers upload resources, students submit documents, and the system performs plagiarism scans.</p>
+<p style="color:var(--text-muted)"><strong>Roles:</strong> SuperAdmin (MirrorDocs company), Institution Admin, Teacher, Student — each with different access levels and scan limits based on subscription plan.</p></div>
+<div class="text-center mt-2"><a href="{% url 'home' %}" class="btn btn-primary">Back to Home</a></div>
+</div>
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends "reports/base.html" %}
+{% block title %}Analytics - MirrorDocs{% endblock %}
+{% block content %}
+<div class="container">
+<h1 class="page-title">Platform Analytics</h1>
+<p class="page-subtitle">{{ total_users }} users | {{ total_resources }} resources | {{ total_scans }} scans</p>
+<div class="section-card"><div class="table-wrap"><table>
+<thead><tr><th>Institution</th><th>Package</th><th>Status</th><th>License</th><th>Users</th><th>Teachers</th><th>Students</th><th>Resources</th><th>Scans</th></tr></thead>
+<tbody>{% for d in inst_data %}
+<tr><td><strong>{{ d.institution.name }}</strong></td><td>{{ d.package }}</td>
+<td><span class="role-badge" style="background:{% if d.status == 'active' %}var(--success){% elif d.status == 'pending' %}var(--warning){% else %}var(--danger){% endif %}">{{ d.status }}</span></td>
+<td>{% if d.license_valid %}<span style="color:var(--success)">✓</span>{% else %}<span style="color:var(--danger)">✗</span>{% endif %}</td>
+<td>{{ d.users }}</td><td>{{ d.teachers }}</td><td>{{ d.students }}</td><td>{{ d.resources }}</td><td>{{ d.scans }}</td></tr>
+{% endfor %}</tbody></table></div></div>
+<div class="text-center mt-2"><a href="{% url 'superadmin_dashboard' %}" class="btn btn-outline">Back</a></div>
+</div>
+{% endblock %}

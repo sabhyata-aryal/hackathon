@@ -1,0 +1,74 @@
+{% extends "reports/base.html" %}
+{% block title %}SuperAdmin Dashboard - MirrorDocs{% endblock %}
+{% block extra_css %}
+<style>
+.sa-header{background:linear-gradient(135deg,#4c1d95,#7c3aed,#8b5cf6);padding:2rem 1.5rem;color:#fff}
+.sa-header-inner{max-width:1100px;margin:0 auto}
+.sa-header h1{font-size:1.6rem;font-weight:800;margin-bottom:.3rem}
+.sa-header p{color:rgba(255,255,255,.8);font-size:.9rem}
+.sa-grid{max-width:1100px;margin:-1.5rem auto 1.5rem;padding:0 1.5rem;display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;position:relative;z-index:2}
+.sa-stat{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:1.2rem;text-align:center;border-top:4px solid #8b5cf6}
+.sa-stat .num{font-size:1.6rem;font-weight:900;color:var(--primary)}
+.sa-stat .label{font-size:.78rem;color:var(--text-muted);font-weight:600}
+.sa-content{max-width:1100px;margin:0 auto 2rem;padding:0 1.5rem}
+.quick-nav{display:flex;gap:.8rem;flex-wrap:wrap;margin-bottom:1.5rem}
+.quick-nav a{background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:.8rem 1.2rem;text-decoration:none;color:var(--primary);font-weight:600;font-size:.9rem;transition:all .2s;display:flex;align-items:center;gap:.5rem}
+.quick-nav a:hover{border-color:#8b5cf6;box-shadow:var(--shadow)}
+.pending-badge{background:var(--warning);color:#fff;border-radius:50%;width:22px;height:22px;display:inline-grid;place-items:center;font-size:.75rem;font-weight:700}
+@media(max-width:768px){.sa-grid{grid-template-columns:repeat(2,1fr)}}
+</style>
+{% endblock %}
+{% block content %}
+<div class="sa-header"><div class="sa-header-inner">
+<h1>🏢 MirrorDocs SuperAdmin</h1>
+<p>Platform management &amp; institution control</p>
+</div></div>
+<div class="sa-grid">
+<div class="sa-stat"><div class="num">{{ total_institutions }}</div><div class="label">Institutions</div></div>
+<div class="sa-stat"><div class="num">{{ active_institutions }}</div><div class="label">Active</div></div>
+<div class="sa-stat"><div class="num">{{ total_users }}</div><div class="label">Users</div></div>
+<div class="sa-stat"><div class="num">{{ total_scans }}</div><div class="label">Total Scans</div></div>
+</div>
+<div class="sa-content">
+<div class="quick-nav">
+<a href="{% url 'institution_list' %}">📋 All Institutions</a>
+<a href="{% url 'institution_register' %}">➕ Register Institution</a>
+<a href="{% url 'subscription_packages' %}">📦 Packages</a>
+<a href="{% url 'platform_analytics' %}">📊 Analytics</a>
+{% if pending_institutions %}<a href="{% url 'institution_list' %}">⏳ Pending <span class="pending-badge">{{ pending_institutions }}</span></a>{% endif %}
+</div>
+
+{% if pending_list %}
+<div class="section-card">
+<div class="section-card-header"><h2>⏳ Pending Institutions</h2></div>
+<div class="section-card-body"><div class="table-wrap"><table>
+<thead><tr><th>Name</th><th>Code</th><th>Email</th><th>Registered</th><th>Actions</th></tr></thead>
+<tbody>{% for inst in pending_list %}
+<tr style="background:#fffbeb"><td><strong>{{ inst.name }}</strong></td><td>{{ inst.institution_code }}</td><td>{{ inst.email }}</td><td>{{ inst.created_at|date:"M d, Y" }}</td>
+<td><a href="{% url 'institution_detail' inst.id %}" class="btn btn-info btn-sm">View</a> <a href="{% url 'institution_activate' inst.id %}" class="btn btn-success btn-sm">Activate</a></td></tr>
+{% endfor %}</tbody></table></div></div></div>
+{% endif %}
+
+{% if expiring_soon %}
+<div class="section-card">
+<div class="section-card-header"><h2>⚠️ Expiring Soon (7 days)</h2></div>
+<div class="section-card-body"><div class="table-wrap"><table>
+<thead><tr><th>Institution</th><th>Package</th><th>Expires</th><th>Days Left</th><th>Action</th></tr></thead>
+<tbody>{% for sub in expiring_soon %}
+<tr><td><strong>{{ sub.institution.name }}</strong></td><td>{{ sub.package.name }}</td><td>{{ sub.expires_at|date:"M d, Y" }}</td><td style="color:var(--danger);font-weight:700">{{ sub.days_remaining }}</td>
+<td><a href="{% url 'institution_detail' sub.institution.id %}" class="btn btn-outline btn-sm">Manage</a></td></tr>
+{% endfor %}</tbody></table></div></div></div>
+{% endif %}
+
+<div class="section-card">
+<div class="section-card-header"><h2>Recent Institutions</h2></div>
+<div class="section-card-body"><div class="table-wrap"><table>
+<thead><tr><th>Name</th><th>Code</th><th>Status</th><th>Users</th><th>Created</th><th>Action</th></tr></thead>
+<tbody>{% for inst in recent_institutions %}
+<tr><td><strong>{{ inst.name }}</strong></td><td>{{ inst.institution_code }}</td>
+<td><span class="role-badge" style="background:{% if inst.status == 'active' %}var(--success){% elif inst.status == 'pending' %}var(--warning){% else %}var(--danger){% endif %}">{{ inst.status }}</span></td>
+<td>{{ inst.user_count }}</td><td>{{ inst.created_at|date:"M d, Y" }}</td>
+<td><a href="{% url 'institution_detail' inst.id %}" class="btn btn-outline btn-sm">Details</a></td></tr>
+{% endfor %}</tbody></table></div></div></div>
+</div>
+{% endblock %}

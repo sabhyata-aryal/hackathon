@@ -1,0 +1,15 @@
+{% extends "reports/base.html" %}
+{% block title %}Repository - {{ institution_name }}{% endblock %}
+{% block extra_css %}<style>.repo-header{background:linear-gradient(135deg,#1a1a2e,#0f3460);padding:2rem 1.5rem;color:#fff;text-align:center}.repo-header h1{font-size:1.6rem;font-weight:800}.repo-header p{color:rgba(255,255,255,.7);font-size:.9rem;margin-top:.3rem}.repo-content{max-width:1000px;margin:1.5rem auto 2rem;padding:0 1.5rem}.repo-toolbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem}.repo-count{font-size:.9rem;color:var(--text-muted);font-weight:600}</style>{% endblock %}
+{% block content %}
+<div class="repo-header"><h1>📚 Resource Repository</h1><p>{{ institution.name }} — uploaded resources</p></div>
+<div class="repo-content">
+<div class="repo-toolbar"><span class="repo-count">{{ resources|length }} resource{{ resources|length|pluralize }}</span><a href="{% url 'upload_resource' %}" class="btn btn-primary btn-sm">+ Upload</a></div>
+<div class="section-card">
+{% if resources %}<div class="table-wrap"><table><thead><tr><th>Title</th><th>File</th><th>Words</th><th>By</th><th>Date</th><th>Action</th></tr></thead><tbody>
+{% for r in resources %}<tr><td><strong>{{ r.title }}</strong></td><td style="font-size:.82rem;color:var(--text-muted)">{{ r.file.name|truncatechars:25 }}</td><td>{{ r.word_count }}</td><td>{{ r.uploaded_by.username|default:"—" }}</td><td>{{ r.uploaded_at|date:"M d, Y" }}</td><td><form method="post" action="{% url 'delete_resource' r.id %}" onsubmit="return confirm('Delete?')" style="display:inline">{% csrf_token %}<button type="submit" class="btn btn-danger btn-sm">Delete</button></form></td></tr>{% endfor %}
+</tbody></table></div>{% else %}<div class="empty-state"><p>No resources yet.</p><a href="{% url 'upload_resource' %}" class="btn btn-primary mt-2">Upload First Resource</a></div>{% endif %}
+</div>
+<div style="text-align:center;margin-top:1.5rem"><a href="{% url 'dashboard' %}" class="btn btn-outline">Back to Dashboard</a></div>
+</div>
+{% endblock %}

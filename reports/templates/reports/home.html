@@ -1,0 +1,93 @@
+{% extends "reports/base.html" %}
+{% block title %}MirrorDocs - SaaS Plagiarism Detection Platform{% endblock %}
+{% block extra_css %}
+<style>
+.hero{min-height:70vh;background:linear-gradient(135deg,#1a1a2e 0%,#16213e 35%,#0f3460 70%,#1a1a2e 100%);display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;padding:4rem 1.5rem}
+.hero::before{content:'';position:absolute;top:-50%;right:-20%;width:600px;height:600px;background:radial-gradient(circle,rgba(233,69,96,.15) 0%,transparent 70%);border-radius:50%}
+.hero-content{text-align:center;max-width:800px;position:relative;z-index:2}
+.hero h1{font-size:clamp(2rem,5vw,3.5rem);font-weight:900;color:#fff;line-height:1.15;margin-bottom:1rem}
+.hero h1 span{color:var(--highlight)}
+.hero p{color:rgba(255,255,255,.8);font-size:clamp(1rem,2vw,1.15rem);max-width:620px;margin:0 auto 2rem}
+.hero-actions{display:flex;gap:1rem;justify-content:center;flex-wrap:wrap}
+.hero-btn{padding:.9rem 2rem;border-radius:10px;font-weight:700;font-size:1rem;text-decoration:none;transition:all .25s;display:inline-flex;align-items:center;gap:8px}
+.hero-btn-primary{background:var(--highlight);color:#fff;box-shadow:0 8px 25px rgba(233,69,96,.35)}
+.hero-btn-primary:hover{transform:translateY(-3px);box-shadow:0 12px 35px rgba(233,69,96,.45)}
+.hero-btn-outline{background:transparent;color:#fff;border:2px solid rgba(255,255,255,.4)}
+.hero-btn-outline:hover{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.7);transform:translateY(-3px)}
+.stats-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:1.2rem;max-width:800px;margin:-3rem auto 0;padding:0 1.5rem;position:relative;z-index:5}
+.stat-card{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow-lg);padding:1.5rem 1rem;text-align:center;border-top:4px solid var(--highlight)}
+.stat-num{font-size:2rem;font-weight:900;color:var(--primary)}
+.stat-label{font-size:.82rem;color:var(--text-muted);font-weight:600;margin-top:.2rem}
+.pricing-section{max-width:1100px;margin:4rem auto;padding:0 1.5rem}
+.pricing-section h2{text-align:center;font-size:1.8rem;font-weight:800;color:var(--primary);margin-bottom:.5rem}
+.pricing-section .subtitle{text-align:center;color:var(--text-muted);margin-bottom:2.5rem}
+.pricing-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.5rem}
+.price-card{background:#fff;border-radius:var(--radius);padding:2rem 1.5rem;box-shadow:var(--shadow);border:1px solid var(--border);text-align:center;transition:transform .2s,box-shadow .2s;position:relative}
+.price-card:hover{transform:translateY(-4px);box-shadow:var(--shadow-lg)}
+.price-card.featured{border:2px solid var(--highlight);transform:scale(1.03)}
+.price-card.featured::before{content:'POPULAR';position:absolute;top:-12px;left:50%;transform:translateX(-50%);background:var(--highlight);color:#fff;padding:2px 16px;border-radius:12px;font-size:.75rem;font-weight:700}
+.price-card h3{font-size:1.2rem;font-weight:800;color:var(--primary);margin-bottom:.5rem}
+.price-amount{font-size:2.2rem;font-weight:900;color:var(--accent)}
+.price-amount span{font-size:.9rem;font-weight:500;color:var(--text-muted)}
+.price-features{list-style:none;margin:1.5rem 0;text-align:left}
+.price-features li{padding:.4rem 0;font-size:.88rem;color:var(--text-muted);border-bottom:1px solid #f1f5f9}
+.price-features li::before{content:'✓ ';color:var(--success);font-weight:700}
+.how-section{max-width:1000px;margin:4rem auto;padding:0 1.5rem}
+.how-section h2{text-align:center;font-size:1.8rem;font-weight:800;color:var(--primary);margin-bottom:2.5rem}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:1.2rem}
+.step{text-align:center}
+.step-num{width:44px;height:44px;border-radius:50%;background:var(--highlight);color:#fff;display:grid;place-items:center;font-weight:800;font-size:1.1rem;margin:0 auto .8rem}
+.step h4{font-size:.95rem;color:var(--primary);font-weight:700}
+.step p{font-size:.82rem;color:var(--text-muted);margin-top:.3rem}
+@media(max-width:768px){.stats-strip,.pricing-grid{grid-template-columns:1fr}.steps{grid-template-columns:repeat(2,1fr)}.price-card.featured{transform:none}}
+</style>
+{% endblock %}
+{% block content %}
+<section class="hero">
+<div class="hero-content">
+<h1>SaaS Plagiarism Detection<br><span>for Institutions</span></h1>
+<p>MirrorDocs enables multiple institutions to detect plagiarism by comparing student submissions against uploaded resources — with cross-institution scanning.</p>
+<div class="hero-actions">
+{% if user.is_authenticated %}
+<a href="{% url 'dashboard' %}" class="hero-btn hero-btn-primary">Dashboard</a>
+<a href="{% url 'scan_document' %}" class="hero-btn hero-btn-outline">Scan Document</a>
+{% else %}
+<a href="{% url 'register' %}" class="hero-btn hero-btn-primary">Get Started</a>
+<a href="{% url 'pricing' %}" class="hero-btn hero-btn-outline">View Pricing</a>
+{% endif %}
+</div>
+</div>
+</section>
+<div class="stats-strip">
+<div class="stat-card"><div class="stat-num">{{ total_institutions }}</div><div class="stat-label">Active Institutions</div></div>
+<div class="stat-card"><div class="stat-num">{{ total_scans }}</div><div class="stat-label">Documents Scanned</div></div>
+<div class="stat-card"><div class="stat-num">{{ total_resources }}</div><div class="stat-label">Resources in Repository</div></div>
+</div>
+{% if packages %}
+<section class="pricing-section">
+<h2>Subscription Plans</h2>
+<p class="subtitle">Choose the right plan for your institution</p>
+<div class="pricing-grid">
+{% for pkg in packages %}
+<div class="price-card {% if pkg.slug == 'professional' %}featured{% endif %}">
+<h3>{{ pkg.name }}</h3>
+<div class="price-amount">${{ pkg.price_monthly }}<span>/month</span></div>
+<ul class="price-features">
+{% for feature in pkg.features_list %}<li>{{ feature }}</li>{% endfor %}
+</ul>
+<a href="{% url 'register' %}" class="btn btn-primary" style="width:100%">Get Started</a>
+</div>
+{% endfor %}
+</div>
+</section>
+{% endif %}
+<section class="how-section">
+<h2>How It Works</h2>
+<div class="steps">
+<div class="step"><div class="step-num">1</div><h4>Subscribe</h4><p>Institution purchases a plan and receives a license key</p></div>
+<div class="step"><div class="step-num">2</div><h4>Setup</h4><p>Admin manages teachers and students using the institution code</p></div>
+<div class="step"><div class="step-num">3</div><h4>Upload</h4><p>Teachers upload resources; students submit documents</p></div>
+<div class="step"><div class="step-num">4</div><h4>Detect</h4><p>System scans across all institutions for similarity</p></div>
+</div>
+</section>
+{% endblock %}

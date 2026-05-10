@@ -1,0 +1,13 @@
+{% extends "reports/base.html" %}
+{% block title %}Scan History - {{ institution_name }}{% endblock %}
+{% block extra_css %}<style>.hist-header{background:linear-gradient(135deg,#1a1a2e,#0f3460);padding:2rem 1.5rem;color:#fff;text-align:center}.hist-header h1{font-size:1.6rem;font-weight:800}.hist-content{max-width:1000px;margin:1.5rem auto 2rem;padding:0 1.5rem}.sim-badge{display:inline-block;padding:3px 10px;border-radius:12px;font-size:.8rem;font-weight:700}.sim-safe{background:#ecfdf5;color:#065f46}.sim-warn{background:#fffbeb;color:#92400e}.sim-danger{background:#fef2f2;color:#991b1b}</style>{% endblock %}
+{% block content %}
+<div class="hist-header"><h1>📋 Scan History</h1></div>
+<div class="hist-content"><div class="section-card">
+{% if scans %}<div class="table-wrap"><table><thead><tr><th>Document</th><th>By</th><th>Similarity</th><th>Words</th><th>Date</th><th>Action</th></tr></thead><tbody>
+{% for s in scans %}<tr><td><strong>{{ s.scan_report.title }}</strong></td><td>{{ s.scanned_by.username|default:"—" }}</td><td><span class="sim-badge {% if s.highest_similarity < 20 %}sim-safe{% elif s.highest_similarity < 50 %}sim-warn{% else %}sim-danger{% endif %}">{{ s.highest_similarity }}%</span></td><td>{{ s.scan_report.word_count }}</td><td>{{ s.scanned_at|date:"M d, Y H:i" }}</td><td><a href="{% url 'scan_result' s.id %}" class="btn btn-outline btn-sm">View</a></td></tr>{% endfor %}
+</tbody></table></div>{% else %}<div class="empty-state"><p>No scans yet.</p><a href="{% url 'scan_document' %}" class="btn btn-primary mt-2">Scan a Document</a></div>{% endif %}
+</div>
+<div style="text-align:center;margin-top:1.5rem"><a href="{% url 'dashboard' %}" class="btn btn-outline">Back to Dashboard</a></div>
+</div>
+{% endblock %}

@@ -1,0 +1,10 @@
+{% extends "reports/base.html" %}
+{% block title %}Error - MirrorDocs{% endblock %}
+{% block content %}
+<div class="container" style="max-width:600px;text-align:center;padding-top:4rem">
+<div style="font-size:4rem;margin-bottom:1rem">⚠️</div>
+<h1 class="page-title">No Institution Found</h1>
+<p class="page-subtitle">Your account is not associated with any institution. Please register with a valid institution code.</p>
+<a href="{% url 'home' %}" class="btn btn-primary">Go Home</a>
+</div>
+{% endblock %}

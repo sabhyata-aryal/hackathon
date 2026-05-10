@@ -1,0 +1,39 @@
+{% extends "reports/base.html" %}
+{% block title %}Student Dashboard - {{ institution_name }}{% endblock %}
+{% block extra_css %}
+<style>
+.dash-header{background:linear-gradient(135deg,#1a1a2e,#0f3460);padding:2rem 1.5rem;color:#fff}
+.dash-header-inner{max-width:1100px;margin:0 auto}
+.dash-header h1{font-size:1.6rem;font-weight:800;margin-bottom:.3rem}
+.dash-header p{color:rgba(255,255,255,.7);font-size:.9rem}
+.status-strip{max-width:1100px;margin:-1.2rem auto 1.5rem;padding:0 1.5rem;display:flex;gap:1rem;flex-wrap:wrap;position:relative;z-index:2}
+.status-card{flex:1;min-width:180px;background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:1.2rem;text-align:center}
+.status-card .num{font-size:1.6rem;font-weight:900;color:var(--primary)}
+.status-card .label{font-size:.78rem;color:var(--text-muted);font-weight:600}
+.status-card.warn{border-top:4px solid var(--warning)}.status-card.ok{border-top:4px solid var(--success)}.status-card.info{border-top:4px solid var(--accent)}
+.dash-content{max-width:1100px;margin:0 auto 2rem;padding:0 1.5rem}
+.pending-notice{background:#fffbeb;border:1px solid #fde68a;border-radius:var(--radius);padding:1.2rem 1.5rem;text-align:center;color:#92400e;font-weight:600;margin-bottom:1.5rem}
+.sim-bar{display:inline-block;height:8px;border-radius:4px;min-width:40px}
+.sim-low{background:var(--success)}.sim-mid{background:var(--warning)}.sim-high{background:var(--danger)}
+@media(max-width:768px){.status-strip{flex-direction:column}}
+</style>
+{% endblock %}
+{% block content %}
+<div class="dash-header"><div class="dash-header-inner">
+<h1>Student Dashboard</h1>
+<p>Welcome, {{ user.first_name|default:user.username }} — {{ institution.name }}</p>
+</div></div>
+<div class="status-strip">
+<div class="status-card {% if user_profile.is_approved %}ok{% else %}warn{% endif %}"><div class="num">{% if user_profile.is_approved %}✓{% else %}⏳{% endif %}</div><div class="label">{% if user_profile.is_approved %}Approved{% else %}Pending{% endif %}</div></div>
+<div class="status-card info"><div class="num">{% if scans_remaining == -1 %}∞{% else %}{{ scans_remaining }}{% endif %}</div><div class="label">Scans Left</div></div>
+<div class="status-card info"><div class="num">{{ max_words|default:"∞" }}</div><div class="label">Max Words</div></div>
+</div>
+<div class="dash-content">
+{% if not user_profile.is_approved %}<div class="pending-notice">Your account is pending admin approval.</div>{% endif %}
+{% if user_profile.is_approved %}<div style="margin-bottom:1.5rem"><a href="{% url 'scan_document' %}" class="btn btn-primary" style="padding:.8rem 2rem;font-size:1rem">🔍 Scan Document</a> <a href="{% url 'scan_history' %}" class="btn btn-outline" style="margin-left:.5rem">History</a></div>{% endif %}
+<div class="section-card"><div class="section-card-header"><h2>My Scans</h2></div><div class="section-card-body">
+{% if recent_scans %}<div class="table-wrap"><table><thead><tr><th>Document</th><th>Similarity</th><th>Date</th><th>Action</th></tr></thead><tbody>
+{% for s in recent_scans %}<tr><td><strong>{{ s.scan_report.title }}</strong></td><td><span class="sim-bar {% if s.highest_similarity < 20 %}sim-low{% elif s.highest_similarity < 50 %}sim-mid{% else %}sim-high{% endif %}" style="width:{{ s.highest_similarity }}px"></span> {{ s.highest_similarity }}%</td><td>{{ s.scanned_at|date:"M d, Y H:i" }}</td><td><a href="{% url 'scan_result' s.id %}" class="btn btn-outline btn-sm">View</a></td></tr>{% endfor %}
+</tbody></table></div>{% else %}<div class="empty-state">{% if user_profile.is_approved %}No scans yet. <a href="{% url 'scan_document' %}">Scan your first document</a>.{% else %}Scans appear here once approved.{% endif %}</div>{% endif %}
+</div></div></div>
+{% endblock %}

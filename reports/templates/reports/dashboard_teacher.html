@@ -1,0 +1,45 @@
+{% extends "reports/base.html" %}
+{% block title %}Teacher Dashboard - {{ institution_name }}{% endblock %}
+{% block extra_css %}
+<style>
+.dash-header{background:linear-gradient(135deg,#1a1a2e,#0f3460);padding:2rem 1.5rem;color:#fff}
+.dash-header-inner{max-width:1100px;margin:0 auto}
+.dash-header h1{font-size:1.6rem;font-weight:800;margin-bottom:.3rem}
+.dash-header p{color:rgba(255,255,255,.7);font-size:.9rem}
+.dash-actions{max-width:1100px;margin:-1.2rem auto 1.5rem;padding:0 1.5rem;display:flex;gap:1rem;flex-wrap:wrap;position:relative;z-index:2}
+.action-card{flex:1;min-width:200px;background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:1.5rem;text-align:center;border-top:4px solid var(--highlight);text-decoration:none;color:var(--text);transition:transform .2s,box-shadow .2s}
+.action-card:hover{transform:translateY(-3px);box-shadow:var(--shadow-lg)}
+.action-card .icon{font-size:2rem;margin-bottom:.5rem}
+.action-card h3{font-size:1rem;font-weight:700;color:var(--primary)}
+.action-card p{font-size:.82rem;color:var(--text-muted);margin-top:.3rem}
+.dash-content{max-width:1100px;margin:0 auto 2rem;padding:0 1.5rem}
+.sim-bar{display:inline-block;height:8px;border-radius:4px;min-width:40px}
+.sim-low{background:var(--success)}.sim-mid{background:var(--warning)}.sim-high{background:var(--danger)}
+@media(max-width:768px){.dash-actions{flex-direction:column}}
+</style>
+{% endblock %}
+{% block content %}
+<div class="dash-header"><div class="dash-header-inner">
+<h1>Teacher Dashboard</h1>
+<p>Welcome, {{ user.first_name|default:user.username }} — {{ institution.name }}</p>
+{% if not has_valid_license %}<div style="background:rgba(239,68,68,.2);padding:.5rem 1rem;border-radius:8px;margin-top:.5rem;font-size:.85rem">⚠ License expired. Scanning disabled until renewed.</div>{% endif %}
+</div></div>
+<div class="dash-actions">
+<a href="{% url 'scan_document' %}" class="action-card"><div class="icon">🔍</div><h3>Scan Document</h3><p>Check similarity</p></a>
+<a href="{% url 'upload_resource' %}" class="action-card"><div class="icon">📤</div><h3>Upload Resource</h3><p>Add to repository</p></a>
+<a href="{% url 'repository' %}" class="action-card"><div class="icon">📚</div><h3>Repository</h3><p>{{ total_resources }} resources</p></a>
+<a href="{% url 'scan_history' %}" class="action-card"><div class="icon">📋</div><h3>Scan History</h3><p>View past scans</p></a>
+</div>
+<div class="dash-content">
+<div class="section-card"><div class="section-card-header"><h2>My Uploaded Resources</h2></div><div class="section-card-body">
+{% if my_resources %}<div class="table-wrap"><table><thead><tr><th>Title</th><th>Words</th><th>Uploaded</th></tr></thead><tbody>
+{% for r in my_resources %}<tr><td><strong>{{ r.title }}</strong></td><td>{{ r.word_count }}</td><td>{{ r.uploaded_at|date:"M d, Y" }}</td></tr>{% endfor %}
+</tbody></table></div>{% else %}<div class="empty-state">No resources uploaded yet. <a href="{% url 'upload_resource' %}">Upload one</a>.</div>{% endif %}
+</div></div>
+<div class="section-card"><div class="section-card-header"><h2>Recent Scans</h2></div><div class="section-card-body">
+{% if recent_scans %}<div class="table-wrap"><table><thead><tr><th>Document</th><th>Similarity</th><th>Date</th><th>Action</th></tr></thead><tbody>
+{% for s in recent_scans %}<tr><td><strong>{{ s.scan_report.title }}</strong></td><td><span class="sim-bar {% if s.highest_similarity < 20 %}sim-low{% elif s.highest_similarity < 50 %}sim-mid{% else %}sim-high{% endif %}" style="width:{{ s.highest_similarity }}px"></span> {{ s.highest_similarity }}%</td><td>{{ s.scanned_at|date:"M d, Y H:i" }}</td><td><a href="{% url 'scan_result' s.id %}" class="btn btn-outline btn-sm">View</a></td></tr>{% endfor %}
+</tbody></table></div>{% else %}<div class="empty-state">No scans yet. <a href="{% url 'scan_document' %}">Scan a document</a>.</div>{% endif %}
+</div></div>
+</div>
+{% endblock %}

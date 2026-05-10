@@ -1,0 +1,47 @@
+{% extends "reports/base.html" %}
+{% block title %}Register - MirrorDocs{% endblock %}
+{% block extra_css %}
+<style>
+.auth-wrapper{min-height:calc(100vh - 130px);display:flex;align-items:center;justify-content:center;padding:2rem 1rem;background:linear-gradient(135deg,#f0f4ff 0%,#fdf2f8 100%)}
+.auth-card{width:min(500px,100%);background:#fff;border-radius:var(--radius);box-shadow:var(--shadow-lg);padding:2.5rem 2rem;border:1px solid var(--border)}
+.auth-card h1{font-size:1.6rem;font-weight:800;color:var(--primary);margin-bottom:.3rem}
+.auth-card .subtitle{color:var(--text-muted);font-size:.9rem;margin-bottom:1.5rem}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:.8rem}
+.field-group{margin-bottom:1rem}
+.field-group label{display:block;font-weight:600;font-size:.85rem;margin-bottom:.25rem}
+.field-group input{width:100%;padding:.65rem .9rem;border:2px solid var(--border);border-radius:8px;font-size:.95rem;font-family:inherit;transition:border-color .2s}
+.field-group input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(15,52,96,.1)}
+.errorlist{list-style:none;padding:0;margin:.25rem 0 0;font-size:.8rem;color:var(--danger)}
+.auth-footer{text-align:center;margin-top:1.2rem;font-size:.9rem;color:var(--text-muted)}
+.auth-footer a{color:var(--accent);text-decoration:none;font-weight:600}
+.info-box{background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:.75rem 1rem;margin-bottom:1.2rem;font-size:.85rem;color:#1e40af}
+@media(max-width:480px){.form-row{grid-template-columns:1fr}}
+</style>
+{% endblock %}
+{% block content %}
+<div class="auth-wrapper">
+<div class="auth-card">
+<h1>Create Account</h1>
+<p class="subtitle">Register under your institution to start using MirrorDocs</p>
+<div class="info-box">You need your <strong>institution code</strong> to register. After registration, your account will be <strong>pending</strong> until approved by an institution admin.</div>
+<form method="post" novalidate>
+{% csrf_token %}
+<div class="field-group">
+<label>Institution Code</label>
+<input type="text" name="institution_code" value="{{ form.institution_code.value|default:'' }}" placeholder="e.g. NCCS1234" required>
+{{ form.institution_code.errors }}
+</div>
+<div class="form-row">
+<div class="field-group"><label>First Name</label><input type="text" name="first_name" value="{{ form.first_name.value|default:'' }}" required>{{ form.first_name.errors }}</div>
+<div class="field-group"><label>Last Name</label><input type="text" name="last_name" value="{{ form.last_name.value|default:'' }}" required>{{ form.last_name.errors }}</div>
+</div>
+<div class="field-group"><label>Username</label><input type="text" name="username" value="{{ form.username.value|default:'' }}" required>{{ form.username.errors }}</div>
+<div class="field-group"><label>Email</label><input type="email" name="email" value="{{ form.email.value|default:'' }}" required>{{ form.email.errors }}</div>
+<div class="field-group"><label>Password</label><input type="password" name="password1" required>{{ form.password1.errors }}</div>
+<div class="field-group"><label>Confirm Password</label><input type="password" name="password2" required>{{ form.password2.errors }}</div>
+<button type="submit" class="btn btn-primary" style="width:100%;padding:.75rem;font-size:1rem">Register</button>
+</form>
+<div class="auth-footer">Already have an account? <a href="{% url 'login' %}">Login here</a></div>
+</div>
+</div>
+{% endblock %}
